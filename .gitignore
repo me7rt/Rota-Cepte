@@ -2,3 +2,5 @@ node_modules/
 android/
 ios/
 RotaCepte.apk
+test-results/
+playwright-report/
