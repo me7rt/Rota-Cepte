@@ -426,7 +426,7 @@ html.sp-hizli .splash *{animation:none!important;opacity:1!important;stroke-dash
       setTimeout(function () { requestAnimationFrame(adim); }, Math.max(0, bas - performance.now()));
     }
   }
-  // İlk açılış 5 sn; sonra 1,2 sn (özel gün mesajı varsa okunsun diye 2,6 sn)
+  // İlk açılış 5 sn (fotoğraflar beklenmez, sonradan yüklenir); sonra 1,2 sn (özel gün mesajı varsa okunsun diye 2,6 sn)
   function hazir() {
     var bekle = function () {
       var h = !hizli ? 5000 : t2 && t2.classList.contains("sp-ozel") ? 2600 : 1200, k = h - performance.now();
@@ -436,7 +436,8 @@ html.sp-hizli .splash *{animation:none!important;opacity:1!important;stroke-dash
   }
   s.addEventListener("click", kapat);
   if (document.readyState === "complete") hazir(); else addEventListener("load", hazir);
-  setTimeout(kapat, 7000);
+  // Sayfa ne kadar yavaş yüklenirse yüklensin, ilk açılış ekranı en geç 5. saniyede kapanır
+  setTimeout(kapat, Math.max(0, 5000 - performance.now()));
   // Arka plandan 5 dakikadan uzun süre sonra dönülürse baştan (açılış ekranı + ana sayfa) başla
   var gizlendi = 0;
   document.addEventListener("visibilitychange", function () {
