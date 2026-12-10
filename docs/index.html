@@ -30,6 +30,8 @@
   background:radial-gradient(130% 80% at 50% 38%,#173f8f 0%,#0c2457 48%,#050f2a 100%);color:#fff;text-align:center;
   font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .6s ease,visibility .6s,transform .6s cubic-bezier(.4,0,.2,1);cursor:pointer}
 .splash.out{opacity:0;visibility:hidden;transform:scale(1.05)}
+/* Açılış ekranı kapanana kadar altındaki sayfa çizilmez: veri gelirken oluşan kaymalar görünmüyordu ama hız ölçümünde sayılıyordu */
+.splash:not(.out)~main{visibility:hidden}
 .sp-aura{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;animation:spBelir 1.2s .1s ease forwards}
 .sp-aura i{position:absolute;border-radius:50%;will-change:transform}
 .sp-aura i:nth-child(1){width:90vmax;height:90vmax;left:-45vmax;top:-40vmax;background:radial-gradient(circle,rgba(84,120,232,.55),rgba(84,120,232,0) 62%);animation:spKay1 9s ease-in-out infinite alternate}
