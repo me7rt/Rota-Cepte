@@ -220,7 +220,7 @@
       if (view && view.mode === "kacamak") renderKacamak();
       if (!$("listem").hidden) renderFav();
       if (!$("home").hidden && $("search").value.trim().length >= 2) renderHome();
-      if (DIL === "en" && !$("home").hidden) gmKart();
+      if (!$("home").hidden && (DIL === "en" || etkinPlan())) gmKart();
       if ($("rotaKart").children.length) rotaKartlar();
     }).catch(() => { araSoz = null; });
     return araSoz;
@@ -3151,13 +3151,13 @@
       el.innerHTML = `<button class="ea" data-gm="etraf"><span class="halka"></span><span class="eq">${[14, 26, 36, 22, 30, 16].map((h) => `<i style="height:${h}px"></i>`).join("")}</span><span class="eat"><b>${TL("Etrafımı anlat", "Tell me what's around")}</b><small>${TL("Yürü, yaklaştığın yerleri sesli anlatsın", "Walk, and hear about places as you get near")}</small></span><span class="eabas">${TL("Başlat", "Start")}</span></button>`;
       return;
     }
-    // İngilizce adlar arama listesinden gelir; liste henüz yüklenmediyse yüklenince kart yeniden çizilir
-    if (DIL === "en" && !ARA && IDX) loadAra();
+    // İngilizce adlar (ve başka dilde kaydedilmiş gün konumu) arama listesinden gelir; liste henüz yüklenmediyse yüklenince kart yeniden çizilir
+    if ((DIL === "en" || ((e.p.kon || [])[e.gi] || {}).t === "yer") && !ARA && IDX) loadAra();
     const x = e.g[e.sira], kon = (e.p.kon || [])[e.gi], src = foto(x.f, 960), mes = me ? km(me, x) : null;
     const yuru = mes != null && mes < 5 ? ` · ${Math.max(1, Math.round((mes * 1000) / 80))} ${TL("dk yürüme", "min walk")}` : "";
     const nok = e.g.map((y, i) => (i ? `<s class="${i <= e.gez ? "ok" : ""}"></s>` : "") + `<i class="${i < e.sira || gittiklerim().some((z) => z.q === y.q) ? "ok" : i === e.sira ? "su" : ""}"></i>`).join("");
     el.innerHTML = `<div class="gmk"><button class="gmkfoto" data-gm="detay" style="${src ? `background-image:url('${src}')` : `--c:${CATS[x.k] ? CATS[x.k].renk : "var(--pri)"}`}">
-      <span class="gmkchip">${esc(TL("BUGÜNKÜ ROTAN", "TODAY'S ROUTE"))} · ${esc((kon ? kon.ad : e.p.ad) || "")} · ${esc(gunAd(e.gi).toLocaleUpperCase(DIL === "en" ? "en" : "tr"))}</span>
+      <span class="gmkchip">${esc(TL("BUGÜNKÜ ROTAN", "TODAY'S ROUTE"))} · ${esc((kon ? konAd(kon) : planAd(e.p)) || "")} · ${esc(gunAd(e.gi).toLocaleUpperCase(DIL === "en" ? "en" : "tr"))}</span>
       <span class="gmkhalka" style="--y:${Math.round((e.gez / e.g.length) * 100)}%"><span>${e.gez}/${e.g.length}</span></span>
       <span class="gmkalt"><small>${TL("SIRADAKİ DURAK", "NEXT STOP")}</small><b>${esc(kayitAd(x))}</b><em>${ik("map-pin", 14)} ${mes != null ? fmt(mes) + yuru : esc(x.il || "")}</em></span></button>
       <div class="gmkad"><div class="gmkadim">${nok}</div><div class="gmkbt"><button class="gmkgo" data-gm="plan">${ik("headphones", 19)} ${TL("Gezmeye başla", "Start the tour")}</button><a class="gmkyol" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=walking" target="_blank" rel="noopener" aria-label="${TL("Yol tarifi", "Directions")}">${ik("navigation", 20)}</a></div></div></div>`;
@@ -3991,9 +3991,17 @@
   const gunAd = (i) => TL(`${i + 1}. Gün`, `Day ${i + 1}`);
   // Günün nerede geçeceği: il, ilçe ya da tek bir yer olabilir. {ad, alt, s (il), lat, lng}
   const konAnah = (k) => (k ? k.s + "|" + k.ad : "");
+  // Günün konumu ve varsayılan plan adı kaydedildiği dilde saklanır; gösterirken o anki dile çevrilir (il ve ilçe adları iki dilde aynı)
+  const konAd = (k) => {
+    if (k.t !== "yer") return k.ad;
+    const r = ARA && ARA.find((y) => y[2] === k.s && (y[1] === k.ad || y[9] === k.ad));
+    return r ? araAd(r) : DIL === "en" ? adEn(k.ad) : k.ad;
+  };
+  const VARSAYILAN_PLAN = [["Tatil planım", "My holiday plan"], ["Ortak plan", "Shared plan"]];
+  const planAd = (p) => { const v = VARSAYILAN_PLAN.find((a) => a.includes(p.ad)); return v ? TL(v[0], v[1]) : p.ad; };
   // Planın durakları sırayla: [[konum, gün sayısı], ...] (art arda aynı yer tek parça)
   const planSehir = (p) => { const r = []; p.g.forEach((g, i) => { const k = (p.kon || [])[i] || null; if (r.length && konAnah(r[r.length - 1][0]) === konAnah(k)) r[r.length - 1][1]++; else r.push([k, 1]); }); return r; };
-  const konDugme = (k, attr) => `<button class="plkon${k ? "" : " bos"}" ${attr}>${ik("map-pin", 16)}<span>${k ? `<b>${esc(k.ad)}</b>${k.alt ? `<small>${esc(k.alt)}</small>` : ""}` : `<b>${TL("Nereye?", "Where?")}</b><small>${TL("İl, ilçe ya da yer seç", "Pick a province, district or place")}</small>`}</span>${ik("chevron-down", 16)}</button>`;
+  const konDugme = (k, attr) => `<button class="plkon${k ? "" : " bos"}" ${attr}>${ik("map-pin", 16)}<span>${k ? `<b>${esc(konAd(k))}</b>${k.alt ? `<small>${esc(k.alt)}</small>` : ""}` : `<b>${TL("Nereye?", "Where?")}</b><small>${TL("İl, ilçe ya da yer seç", "Pick a province, district or place")}</small>`}</span>${ik("chevron-down", 16)}</button>`;
   const POPULER = ["istanbul", "antalya", "mugla", "izmir", "nevsehir", "trabzon", "aydin", "canakkale", "rize", "mardin", "konya", "bursa"];
   // Konum seçme penceresi: il, ilçe ve yerlerde arar; seçilince geri(konum) çağrılır
   async function konumSecAc(geri) {
@@ -4052,7 +4060,7 @@
   async function showPlan(id) {
     const p = id && planlar().find((x) => x.id === id);
     view = { mode: "plan", id: p ? p.id : null }; show("planlar");
-    $("eyebrow").textContent = p ? T("Tatil planı") : "Rota Cepte"; $("title").textContent = p ? p.ad : T("Tatil planlarım");
+    $("eyebrow").textContent = p ? T("Tatil planı") : "Rota Cepte"; $("title").textContent = p ? planAd(p) : T("Tatil planlarım");
     renderPlan();
   }
   function renderPlan() {
@@ -4061,7 +4069,7 @@
     if (!view.id) {
       kutu.innerHTML = (a.length ? `<ul class="list plist2">${a.map((p) => {
         const ilk = p.g.flat().find((x) => x.f) || p.g.flat()[0];
-        return `<li><button class="row" data-go="#/plan/${esc(p.id)}">${ilk ? thumb(ilk.f, ilk.k) : `<span class="thumb" style="--c:var(--pri)">${ik("calendar-days", 22)}</span>`}<span class="rt"><b>${esc(p.ad)}</b><small>${TL(`${p.g.length} gün`, `${p.g.length} day${p.g.length === 1 ? "" : "s"}`)}${planSehir(p).filter((x) => x[0]).length ? " · " + esc(planSehir(p).filter((x) => x[0]).map((x) => x[0].ad).join(", ")) : ""} · ${TL(`${planSay(p)} yer`, `${planSay(p)} place${planSay(p) === 1 ? "" : "s"}`)}</small></span>${OKIK}</button></li>`;
+        return `<li><button class="row" data-go="#/plan/${esc(p.id)}">${ilk ? thumb(ilk.f, ilk.k) : `<span class="thumb" style="--c:var(--pri)">${ik("calendar-days", 22)}</span>`}<span class="rt"><b>${esc(planAd(p))}</b><small>${TL(`${p.g.length} gün`, `${p.g.length} day${p.g.length === 1 ? "" : "s"}`)}${planSehir(p).filter((x) => x[0]).length ? " · " + esc(planSehir(p).filter((x) => x[0]).map((x) => konAd(x[0])).join(", ")) : ""} · ${TL(`${planSay(p)} yer`, `${planSay(p)} place${planSay(p) === 1 ? "" : "s"}`)}</small></span>${OKIK}</button></li>`;
       }).join("")}</ul>` : `<div class="plbos"><span class="plbosik">${ik("calendar-plus", 34)}</span><b>${TL("Tatilini gün gün planla", "Plan your holiday day by day")}</b><p>${TL("Bir plan oluştur, her güne gitmek istediğin yerleri ekle. Sırayı sen belirle, her günün rotasını tek dokunuşla haritada aç.", "Create a plan and add the places you want to see each day. You choose the order and open each day's route on the map with one tap.")}</p></div>`) +
         `<button class="btn primary plyeni" data-p="yeni">${ik("plus", 18)} ${TL("Yeni plan oluştur", "Create a new plan")}</button>` +
         // Yol üstü keşif artık burada: iki il arasında yol üstü duraklar
@@ -4069,7 +4077,7 @@
       return;
     }
     const p = a.find((x) => x.id === view.id); if (!p) { git("#/plan"); return; }
-    $("title").textContent = p.ad;
+    $("title").textContent = planAd(p);
     const gunler = p.g.map((g, gi) => {
       const durak = g.map((x, i) => `${i ? `<li class="plara">${ik("arrow-down", 14)} ~${fmt(km(g[i - 1], x) * 1.3)}</li>` : ""}<li class="pldurak"><span class="plno">${i + 1}</span><button class="row" data-go="#/il/${x.s}/yer/${x.q}">${thumb(x.f, x.k)}<span class="rt"><b>${esc(kayitAd(x))}</b><small>${esc(x.il)}</small></span></button><span class="plsira"><button data-p="yukari" data-g="${gi}" data-i="${i}" aria-label="${TL("Yukarı taşı", "Move up")}" ${i ? "" : "disabled"}>${ik("arrow-up", 16)}</button><button data-p="asagi" data-g="${gi}" data-i="${i}" aria-label="${TL("Aşağı taşı", "Move down")}" ${i < g.length - 1 ? "" : "disabled"}>${ik("arrow-down", 16)}</button><button data-p="cikar" data-g="${gi}" data-i="${i}" aria-label="${TL("Plandan çıkar", "Remove from plan")}">${ik("x", 16)}</button></span></li>`).join("");
       const uzun = g.length > 1 && gunKm(g) > 150;
@@ -4078,7 +4086,7 @@
       let bant = "";
       if (kon && (onceki === undefined || konAnah(kon) !== konAnah(onceki))) {
         let bas = 0; const n = planSehir(p).find((x) => { const ok = bas === gi; bas += x[1]; return ok; });
-        bant = `<div class="plsehir">${ik("map-pin", 18)}<span><b>${esc(kon.ad)}</b>${kon.alt ? `<small>${esc(kon.alt)}</small>` : ""}</span><em>${n && n[1] > 1 ? TL(`${gi + 1}-${gi + n[1]}. gün`, `Days ${gi + 1}-${gi + n[1]}`) : gunAd(gi)}</em></div>`;
+        bant = `<div class="plsehir">${ik("map-pin", 18)}<span><b>${esc(konAd(kon))}</b>${kon.alt ? `<small>${esc(kon.alt)}</small>` : ""}</span><em>${n && n[1] > 1 ? TL(`${gi + 1}-${gi + n[1]}. gün`, `Days ${gi + 1}-${gi + n[1]}`) : gunAd(gi)}</em></div>`;
       }
       return `${bant}<section class="plgun"><div class="plbas"><b>${gunAd(gi)}</b><small>${ozet}</small>${p.g.length > 1 ? `<button class="plsil" data-p="gunsil" data-g="${gi}" aria-label="${TL(`${gi + 1}. günü sil`, `Delete day ${gi + 1}`)}">${ik("trash", 16)}</button>` : ""}</div>
         ${konDugme(kon, `data-p="kon" data-g="${gi}" aria-label="${TL(`${gi + 1}. gün nerede?`, `Where on day ${gi + 1}?`)}"`)}
@@ -4111,7 +4119,7 @@
     const gunVar = p.g.map((g, gi) => g.length ? gi : -1).filter((gi) => gi >= 0);
     const satir = d.map((a, i) => {
       const yeniGun = hg < 0 && (!i || d[i - 1].gi !== a.gi);
-      return `${yeniGun ? `<li class="plhgunbas" style="--c:${GUN_RENK[a.gi % GUN_RENK.length]}">${gunAd(a.gi)}${(p.kon || [])[a.gi] ? " · " + esc(p.kon[a.gi].ad) : ""}</li>` : i ? `<li class="plhara">${ik("arrow-down", 13)} ~${fmt(km(d[i - 1].x, a.x) * 1.3)}</li>` : ""}<li><button class="plhdurak" data-p="hodak" data-i="${i}"><span class="plhno" style="--c:${GUN_RENK[a.gi % GUN_RENK.length]}">${a.no}</span><b>${esc(kayitAd(a.x))}</b><small>${esc(a.x.il)}</small></button></li>`;
+      return `${yeniGun ? `<li class="plhgunbas" style="--c:${GUN_RENK[a.gi % GUN_RENK.length]}">${gunAd(a.gi)}${(p.kon || [])[a.gi] ? " · " + esc(konAd(p.kon[a.gi])) : ""}</li>` : i ? `<li class="plhara">${ik("arrow-down", 13)} ~${fmt(km(d[i - 1].x, a.x) * 1.3)}</li>` : ""}<li><button class="plhdurak" data-p="hodak" data-i="${i}"><span class="plhno" style="--c:${GUN_RENK[a.gi % GUN_RENK.length]}">${a.no}</span><b>${esc(kayitAd(a.x))}</b><small>${esc(a.x.il)}</small></button></li>`;
     }).join("");
     return `<section class="plharita"><div class="plhbas"><b>${ik("route", 18)} ${TL("Tüm rota", "Whole route")}</b><small>${TL(`${d.length} durak` + (d.length > 1 ? ` · ~${fmt(top * 1.3)} yol` : ""), `${d.length} stop${d.length === 1 ? "" : "s"}` + (d.length > 1 ? ` · ~${fmt(top * 1.3)} drive` : ""))}</small></div>
       ${gunVar.length > 1 ? `<div class="chips plhgun"><button data-p="hgun" data-g="-1" aria-pressed="${hg < 0}">${TL("Tüm plan", "Whole plan")}</button>${gunVar.map((gi) => `<button data-p="hgun" data-g="${gi}" aria-pressed="${hg === gi}" style="--c:${GUN_RENK[gi % GUN_RENK.length]}"><i></i>${gunAd(gi)}</button>`).join("")}</div>` : ""}
@@ -4419,7 +4427,7 @@
     if (!a.length) return planYeniAc(yer);
     const d = document.createElement("div"); d.className = "tanit";
     d.innerHTML = `<div class="tkart plsec"><div class="temo">${ik("calendar-plus", 34)}</div><h2>${TL("Hangi plana, hangi güne?", "Which plan and day?")}</h2><p>${esc(adi(yer))}</p>
-      ${a.slice(0, 5).map((p) => `<div class="plsecplan"><b>${esc(p.ad)}</b><div class="chips">${p.g.map((g, gi) => { const var_ = g.some((x) => x.s === yer.ilS && x.q === yer.q); return `<button data-id="${esc(p.id)}" data-g="${gi}" aria-pressed="${var_}">${var_ ? ik("check", 14) + " " : ""}${gunAd(gi)} <small>${g.length}</small></button>`; }).join("")}</div></div>`).join("")}
+      ${a.slice(0, 5).map((p) => `<div class="plsecplan"><b>${esc(planAd(p))}</b><div class="chips">${p.g.map((g, gi) => { const var_ = g.some((x) => x.s === yer.ilS && x.q === yer.q); return `<button data-id="${esc(p.id)}" data-g="${gi}" aria-pressed="${var_}">${var_ ? ik("check", 14) + " " : ""}${gunAd(gi)} <small>${g.length}</small></button>`; }).join("")}</div></div>`).join("")}
       <div class="tbtn"><button class="linkbtn" data-k="yeni">${ik("plus", 16)} ${TL("Yeni plan", "New plan")}</button><button class="btn" data-k="kapat">${TL("Kapat", "Close")}</button></div></div>`;
     const kapat = () => { d.classList.add("out"); setTimeout(() => d.remove(), 300); };
     d.addEventListener("click", (e) => {
