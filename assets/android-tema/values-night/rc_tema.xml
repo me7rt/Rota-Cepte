@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Karanlık mod: koyu lacivert zemin, açık simgeler -->
+<resources>
+    <color name="rc_sistem_cubuk">#11131F</color>
+    <bool name="rc_acik_zemin">false</bool>
+</resources>

@@ -129,12 +129,20 @@ body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);-webkit-tap-
 [hidden]{display:none!important}
 button,input,textarea{font:inherit;color:inherit}
 button,a,.row,.tchip{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+/* Uygulama hissi: metne uzun basınca seçim ve "Kopyala / Web'de ara" çubuğu açılmasın; yazı kutuları seçilebilir kalır */
+body{-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none}
+/* Android uygulamasında kaydırma sonunda sistemin esneme efekti çalışsın (web sürümünde değişiklik yok) */
+html.yerli body{overscroll-behavior-y:auto}
 button{cursor:pointer}
 h1,h2,h3,.ilname b,.row b{text-wrap:balance}
 p,.text{text-wrap:pretty}
 .ik{flex:none;display:block}
 i[data-ik]{display:inline-flex;font-style:normal}
 :focus-visible{outline:2.5px solid var(--pri-ink);outline-offset:2px;border-radius:6px}
+/* Odak halkası yalnızca klavyeyle gezinirken (Tab / ok tuşları); dokunarak kullanımda görünmez. Yazı kutularında değişiklik yok */
+html:not(.klavye) :focus-visible:not(input,textarea,select){outline:none!important}
 img{outline:1px solid rgba(0,0,0,.08);outline-offset:-1px}
 @media (prefers-color-scheme:dark){img{outline-color:rgba(255,255,255,.08)}}
 
@@ -174,6 +182,8 @@ h1{font-size:clamp(19px,5.6vw,23px);line-height:1.15;margin:1px 0 0;font-weight:
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
   background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);
   border-top:1px solid var(--line)}
+/* Dokunmatik ekranda klavye açıkken (yazı kutusu odakta) alt menü gizlenir, arama sonuçlarını kapatmaz */
+@media (pointer:coarse){body:has(input:not([type=checkbox],[type=radio],[type=range],[type=button]):focus,textarea:focus) .tabbar{display:none}}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;text-decoration:none;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.01em}
 .tabbar a i{display:grid;place-items:center;width:58px;height:30px;border-radius:999px;transition:background-color .2s,color .2s}
 .tabbar a.on{color:var(--fg)}
@@ -315,7 +325,8 @@ h1{font-size:clamp(19px,5.6vw,23px);line-height:1.15;margin:1px 0 0;font-weight:
 .pcredit{display:block;font-size:11px;color:var(--muted);line-height:1.35;margin-top:-4px}
 .pcredit:empty{display:none}
 /* Atıf bağlantıları: küçük yazı, ama dokunma alanı en az 24px */
-.pcredit a,.lisans a,.hkaynak{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px}
+/* Altı çizgisiz, sakin gri; bağlantı olduğu yalnızca renge kalmasın diye biraz kalın */
+.pcredit a,.lisans a,.hkaynak{color:inherit;text-decoration:none;font-weight:600}
 .pcredit a{padding:5px 0}
 .lisans{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-top:-8px}
 .lisans a{padding:5px 0}
