@@ -11,11 +11,15 @@
   const PAYLASIM_YOLU = /^#\/(il\/[^/]+\/yer\/|liste\/|yol\/|plan-al\/)/;
   try {
     const yerli = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== "web";
+    if (yerli) document.documentElement.classList.add("yerli");
     if (!yerli && location.hostname === "me7rt.github.io" && /Android/i.test(navigator.userAgent) && PAYLASIM_YOLU.test(location.hash) && !/[?&]web\b/.test(location.search)) {
       location.replace("https://play.google.com/store/apps/details?id=io.github.me7rt.rotacepte");
       return;
     }
   } catch (e) { /* yönlendirme yapılamazsa web sürümü açılır */ }
+  // Odak halkası yalnızca klavyeyle gezinirken: Tab ya da ok tuşuna basınca açılır, ekrana dokununca kapanır
+  addEventListener("keydown", (e) => { if (e.key === "Tab" || e.key.startsWith("Arrow")) document.documentElement.classList.add("klavye"); }, true);
+  addEventListener("pointerdown", () => document.documentElement.classList.remove("klavye"), true);
   // MapTiler harita anahtarı (boşsa OpenStreetMap kullanılır)
   const HARITA_ANAHTAR = "pI5pMuHAI4gLw3aqy35G";
 

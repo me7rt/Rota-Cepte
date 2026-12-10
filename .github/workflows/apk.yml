@@ -42,6 +42,10 @@ jobs:
           # Bildirim simgesi (hafta sonu önerisi): durum çubuğu için beyaz harita iğnesi
           for d in assets/android-bildirim/drawable-*; do mkdir -p "android/app/src/main/res/$(basename $d)"; cp "$d/ic_stat_rota.png" "android/app/src/main/res/$(basename $d)/"; done
           ls android/app/src/main/res/drawable-xxhdpi/ic_stat_rota.png
+          # Durum ve gezinme çubuğu uygulamanın zemin renginde: açık modda krem zemin + koyu simge, karanlık modda lacivert + açık simge (values-night)
+          for d in assets/android-tema/values*; do mkdir -p "android/app/src/main/res/$(basename $d)"; cp "$d/rc_tema.xml" "android/app/src/main/res/$(basename $d)/"; done
+          sed -i '/<style name="AppTheme\.NoActionBar" /a\        <item name="android:statusBarColor">@color/rc_sistem_cubuk</item>\n        <item name="android:navigationBarColor">@color/rc_sistem_cubuk</item>\n        <item name="android:windowLightStatusBar">@bool/rc_acik_zemin</item>\n        <item name="android:windowLightNavigationBar">@bool/rc_acik_zemin</item>' android/app/src/main/res/values/styles.xml
+          [ "$(grep -c rc_sistem_cubuk android/app/src/main/res/values/styles.xml)" = 2 ] || { echo "Durum cubugu rengi eklenemedi"; exit 1; }
           npx cap sync android
           # Google Play: en az Android 7 (SDK 24), hedef SDK 36
           sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/; s/compileSdkVersion = [0-9]*/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]*/targetSdkVersion = 36/' android/variables.gradle

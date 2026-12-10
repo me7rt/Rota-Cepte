@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Durum ve gezinme çubuğu uygulamanın zemin renginde: krem zemin, koyu simgeler (karanlık mod: values-night) -->
+<resources>
+    <color name="rc_sistem_cubuk">#F6EEE7</color>
+    <bool name="rc_acik_zemin">true</bool>
+</resources>
